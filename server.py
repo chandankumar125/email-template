@@ -52,64 +52,125 @@ def intelligent_image_to_html(image_path: Path, api_key: str) -> str:
         logo_instruction = ""
         if logo_path.exists():
             # Use a clean static path reference instead of messy base64
+             # Use a clean static path reference if available
             logo_instruction = """
-           - **LOGO OVERRIDE**: I have provided a specific logo file. YOU MUST USE THIS EXACT IMAGE TAG for the main logo:
-             <img src="/pic/logo.png" alt="Logo" style="max-height: 48px; width: auto;" />
-             Do NOT generate an SVG or text for the main logo. Use this <img> tag exactly.
+           - **LOGO CHECK**: A generic logo file is available at `/pic/logo.png`.
+             Check if this file visually matches the header in the design.
+             - **IF YES (Match)**: Use `<img src="/pic/logo.png" style="max-height: 48px; width: auto;" />`.
+             - **IF NO (Mismatch)**: IGNORE the file and replicate the header logo using HTML text or SVG (e.g. "V // VIBELETS" gradient text).
                 """
 
         # Set up the model
         model = genai.GenerativeModel(model_name="gemini-2.0-flash")
         
         prompt = f"""
-        You are an elite Frontend Developer specializing in Pixel-Perfect implementations. 
-        Your task is to replicate the attached interface design EXACTLY as a single HTML file.
+        Task:
+        Convert the provided Figma email design into production-ready HTML email code that visually matches the original design as close as possible (95–100%).
 
-         ### CRITICAL VISUAL REQUIREMENTS:
-        1. **Text & Content**: 
-           - Transcribe ALL text exactly as it appears. 
-           {logo_instruction}
-           - **LOGO RULE (Secondary)**: If no logic override is used, and the logo is text, write it as text.
-           - Match font weights (regular, medium, bold) and sizes precisely.
-        2. **Layout & Spacing**: 
-           - Use your vision to estimate EXACT pixel values for padding, margins, and gaps. 
-           - Maintain the visible hierarchy.
-        3. **Dimensions & Scaling (IMPORTANT)**:
-           - **WIDTH RULE**: The user wants a specific standard width. Set the main container `width: 471px` (or `max-width: 471px`). Center it horizontally.
-           - **FULL WIDTH ELEMENTS**: If a button or section spans the full width of the card, set `width: 100%` or use `display: block`.
-           - **PADDING**: Be generous with padding. If the design feels "airy", use `40px` or `60px` padding.
-        4. **Colors & Gradients**: 
-           - Extract EXTREMELY ACCURATE hex codes. 
-           - Detect subtle background gradients (e.g., on buttons or cards) and implement them using `linear-gradient`.
-        5. **Icons & Graphics (STRICT FIX)**:
-           - **KNOWN ICONS**: If you see these icons, **USE THESE EXACT SVG PATHS** to avoid glitches (do not draw them yourself):
-             - **User/Profile** (Person icon):
-               `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`
-             - **Sparkle/Magic** (Purple icon): 
-               `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>`
-             - **Checkmark** (in buttons or lists):
-               `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`
-           - **COLOR RULE**:
-             - The Sparkle icon MUST use the purple accent color (e.g., #8B5CF6).
-             - Set `color: #8B5CF6` (or extracted purple) on the PARENT container and use `fill="currentColor"` or `stroke="currentColor"` on the SVG.
-           - **FALLBACK STYLING**: Ensure icons have a background circle if shown in the design (e.g., dark circle behind the purple sparkle).
-        6. **Feature/Insight Cards & Footers**:
-           - **Feature Cards**: IF you see a distinct box with an icon on the left (like "AI Creative Insights"):
-             - Use `display: flex; flex-direction: row; align-items: center; gap: 16px;`.
-             - Ensure text is Left-Aligned.
-             - Icon container: `width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; background: rgba(255,255,255,0.1); border-radius: 8px; flex-shrink: 0;`
-           - **Footer/Signatures**: IF you see a signature (e.g., "Best regards,"), ensure it is **Left-Aligned** or aligned according to the design (do not force center it).
-        7. **Container**:
-           - If the image shows a "card" floating on a background, implement the body background and the centered card container exactly.
+        Critical Requirements (Must Follow):
 
-         ### TECHNICAL RULES:
-        - Output strictly **HTML** with **internal CSS** in `<style>` blocks.
-        - **NO** Markdown formatting (no ```html fences).
-        - **NO** external dependencies (no links to broken images or stylesheets).
-        - Use modern CSS (Flexbox/Grid).
-        - Use Google Fonts (Inter, Roboto, etc.) via `@import` to match the typography.
+        1. Email-Safe Layout (MANDATORY)
+        - Use table-based layout only (<table><tr><td>).
+        - Do NOT use: div, flexbox, grid, position, float, or margin.
+        - All spacing must be done using table cells and padding.
+
+        2. Styling Rules
+        - Use inline CSS only (no <style> blocks, no external CSS).
+        - Explicitly define:
+          - font-size
+          - line-height
+          - font-weight
+          - letter-spacing (if used)
+        - Font fallback must be:
+          `font-family: -apple-system, BlinkMacSystemFont, Arial, Helvetica, sans-serif;`
+
+        3. Container & Card Design
+        - Center the email horizontally.
+        - Fixed width container (**360px**).
+        - Dark background (#000000) for body.
+        - Inner card with:
+          - Background: #0E0E11
+          - Rounded corners: border-radius: 24px
+          - Soft section separation using spacing (not shadows).
+        - ⚠️ Avoid box-shadows, gradients, filters, or blur effects.
+
+        4. Header Section
+        - {logo_instruction}
+        - Place the Vibelets logo image at the top, centered.
+        - **GLASS EFFECT**: Simulate a glass header.
+          - Background: Semi-transparent dark (e.g., `rgba(255, 255, 255, 0.03)` or `#1A1A1A`).
+          - **STROKE/BORDER**: Add a subtle bottom border: `border-bottom: 1px solid rgba(255, 255, 255, 0.1);`.
+        - Maintain original spacing above and below the logo.
+        - Main headline:
+          - Larger font size
+          - Bold
+          - Center aligned
+        - Sub-headline slightly muted and smaller.
+
+        5. Typography & Spacing (VERY IMPORTANT)
+        - Match the visual hierarchy of the original design:
+          - Headings: bold, larger
+          - Body text: lighter color, relaxed line height
+        - Paragraph spacing must visually match the original Figma spacing.
+        - Use consistent vertical rhythm throughout the email.
+
+        6. Secure Integration Box
+        - Create a subtle rounded rectangle section.
+        - Use lighter dark background for contrast.
+        - Include:
+          - Lock/secure icon (image or Unicode-safe fallback)
+          - Two lines of helper text
+        - Rounded corners required.
+
+        7. CTA Button (CRITICAL)
+        - Button must be bulletproof for email clients:
+        - Built using a nested table
+        - <a> tag inside <td>
+        - Pill-shaped (border-radius: 24px)
+        - Background color: purple (as per design)
+        - Center aligned
+        - Text must be vertically centered
+        - Must work in Gmail, Outlook, Apple Mail
+
+        8. VIP Benefits Section
+        - Section title with icon aligned to text.
+        - Each benefit row must:
+          - Use table rows
+          - Icon in left column
+          - Text in right column
+          - Consistent spacing between rows.
+
+        9. Bonus & Help Section
+        - Clearly separated using spacing.
+        - Secondary CTA button with calendar icon.
+        - Maintain same button style as primary CTA.
+
+        10. Footer
+        10. **Footer (Socials)**:
+        - **GLASS EFFECT**: Simulate a glass footer.
+          - Background: Semi-transparent dark (e.g., `rgba(255, 255, 255, 0.03)`).
+          - **STROKE/BORDER**: Add a subtle top border: `border-top: 1px solid rgba(255, 255, 255, 0.1);`.
+        - **MANDATORY**: Use the specific social icon images provided below.
+        - **Alignment**: Centered row.
+        - **Spacing**: 12px gap between icons.
+
+        ### REQUIRED ASSETS (Use these Image Tags):
+        - **Sparkle/Vector Icon**: `<img src="/pic/Vector.png" width="24" height="24" style="display:inline-block; border:0; vertical-align:middle;" alt="Sparkle" />`
+        - **Instagram**: `<img src="/pic/insta.png" width="32" height="32" style="display:inline-block; border:0;" alt="Instagram" />`
+        - **LinkedIn**: `<img src="/pic/linkedin.png" width="32" height="32" style="display:inline-block; border:0;" alt="LinkedIn" />`
+        - **Skool**: `<img src="/pic/skool.png" width="32" height="32" style="display:inline-block; border:0;" alt="Skool" />`
+        - **X (Twitter)**: `<img src="/pic/twitter.png" width="32" height="32" style="display:inline-block; border:0;" alt="X" />`
         
-        Return ONLY the raw HTML code.
+        - **Other Icons (Use SVGs)**:
+        - **Checkmark**: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`
+        - **Lock**: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`
+        - **Gift**: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>`
+        - **Calendar**: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`
+        - **ArrowRight**: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`
+
+        ### COMPATIBILITY NOTE:
+        - For the purpose of this exact visual match, use these inline SVGs.
+        - Ensure they are vertically aligned middle (`vertical-align: middle`).
         """
         
         response = model.generate_content([sample_file, prompt])
