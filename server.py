@@ -64,114 +64,118 @@ def intelligent_image_to_html(image_path: Path, api_key: str) -> str:
         model = genai.GenerativeModel(model_name="gemini-2.0-flash")
         
         prompt = f"""
-        Task:
-        Convert the provided Figma email design into production-ready HTML email code that visually matches the original design as close as possible (95–100%).
+        Task: Convert the provided Figma design into a pixel-perfect, production-ready HTML email.
 
-        Critical Requirements (Must Follow):
+        Requirements (Must Follow Exactly):
 
-        1. Email-Safe Layout (MANDATORY)
-        - Use table-based layout only (<table><tr><td>).
-        - Do NOT use: div, flexbox, grid, position, float, or margin.
-        - All spacing must be done using table cells and padding.
-
-        2. Styling Rules
-        - Use inline CSS only (no <style> blocks, no external CSS).
-        - Explicitly define:
-          - font-size
-          - line-height
-          - font-weight
-          - letter-spacing (if used)
-        - Font fallback must be:
-          `font-family: -apple-system, BlinkMacSystemFont, Arial, Helvetica, sans-serif;`
-
-        3. Container & Card Design
-        - Center the email horizontally.
-        - Fixed width container (**360px**).
-        - Dark background (#000000) for body.
-        - Inner card with:
-          - Background: #0E0E11
-          - Rounded corners: border-radius: 24px
-          - Soft section separation using spacing (not shadows).
-        - ✅ Gradients are allowed if they can be made Outlook-safe (use VML for Outlook where needed).
-        - ✅ Soft shadows/glows are allowed if subtle and degrade gracefully in Outlook/Gmail (prefer VML/solid fallbacks).
-
-        4. Header Section
-        - {logo_instruction}
-        - Place the Vibelets logo image at the top, centered.
-        - **GLASS EFFECT**: Simulate a glass header.
-          - Background: Semi-transparent dark (e.g., `rgba(255, 255, 255, 0.03)` or `#1A1A1A`).
-          - **STROKE/BORDER**: Add a subtle bottom border: `border-bottom: 1px solid rgba(255, 255, 255, 0.1);`.
-        - Maintain original spacing above and below the logo.
-        - Main headline:
-          - Larger font size
-          - Bold
-          - Center aligned
-        - Sub-headline slightly muted and smaller.
-
-        5. Typography & Spacing (VERY IMPORTANT)
-        - Match the visual hierarchy of the original design:
-          - Headings: bold, larger
-          - Body text: lighter color, relaxed line height
-        - Paragraph spacing must visually match the original Figma spacing.
-        - Use consistent vertical rhythm throughout the email.
-
-        6. Secure Integration Box
-        - Create a subtle rounded rectangle section.
-        - Use lighter dark background for contrast.
+        1. Email Compatibility
+        - Use table-based layout only (no CSS Grid, no Flexbox for structure).
+        - Must render correctly in Gmail, Outlook (Windows & Mac), Apple Mail, Yahoo, iOS, Android.
         - Include:
-          - Lock/secure icon (image or Unicode-safe fallback)
-          - Two lines of helper text
-        - Rounded corners required.
+          - basic email CSS reset
+          - Outlook (mso) fixes
+          - inline-safe CSS and fallback fonts
 
-        7. CTA Button (CRITICAL)
-        - Button must be bulletproof for email clients:
-        - Built using a nested table
-        - <a> tag inside <td>
-        - Pill-shaped (border-radius: 24px)
-        - Background can be a purple gradient (as per design). Use VML gradient for Outlook.
-        - Center aligned
-        - Text must be vertically centered
-        - Must work in Gmail, Outlook, Apple Mail
+        2. Layout & Structure
+        - Overall wrapper with white background.
+        - Centered email container:
+          - max-width: 600px
+          - background color: #050505
+          - rounded corners: 20px
+        - Use separate sections for:
+          - Header (top glassmorphism card)
+          - Main content
+          - Secure info box
+          - Primary CTA
+          - VIP benefits list
+          - Bonus section
+          - Secondary CTA
+          - Footer (bottom glassmorphism card)
 
-        8. VIP Benefits Section
-        - Section title with icon aligned to text.
-        - Each benefit row must:
-          - Use table rows
-          - Icon in left column
-          - Text in right column
-          - Consistent spacing between rows.
+        3. Styling Rules
+        - Font stack:
+          'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif
+        - Headings:
+          - H1: 24px, font-weight 600, white, centered
+        - Body text:
+          - 16px, color #9CA0A8, line-height 1.6
+        - Subtitle:
+          - 18px, color #9CA0A8, centered
 
-        9. Bonus & Help Section
-        - Clearly separated using spacing.
-        - Secondary CTA button with calendar icon.
-        - Maintain same button style as primary CTA.
+        4. Glassmorphism Cards
+        - Header top & footer bottom cards must include:
+          - backdrop-filter: blur(100px)
+          - inset white shadow: rgba(255,255,255,0.12)
+          - rounded corners (20px)
+          - inner padding: 20px
+        - Important: Provide solid-color fallbacks and Outlook-safe structure (Outlook will not support backdrop-filter).
+
+        5. Buttons (CTA)
+        - Full-width button (max-width 250px), centered
+        - Gradient background:
+          linear-gradient(90deg, #645EBA 0%, #645EBA 100%)
+        - Height via padding (14px 24px)
+        - Border radius: 30px
+        - Include inline SVG arrow icon
+        - Must be bulletproof:
+          - use nested table
+          - Outlook VML fallback for gradient + radius
+
+        6. Icons & Images
+        - All images must use:
+          style="max-height: XXpx; width:auto; vertical-align:middle;"
+        - Icons included:
+          - Logo (48px height)
+          - Secure icon
+          - VIP icon
+          - Check icons for bullet points
+          - Social icons in footer
+        - {logo_instruction}
+        - Use these local preview paths for images:
+          - Logo: /pic/logo.png
+
+        7. Secure Box
+        - Rounded container with blur background
+        - Includes:
+          - Lock icon
+          - “Secure integration. Disconnect anytime.”
+          - Disclaimer text in italic
+
+        8. Personalization
+        - Include dynamic placeholder:
+          Hi [First Name],
+
+        9. Responsive Behavior
+        - Add a media query for screens ≤ 600px:
+          - container becomes full width
+          - border radius removed
+          - button becomes 100% width
+          - font sizes slightly reduced
+        - You may use a single <style> block ONLY for the reset + responsive media query; all other styling must be inline.
 
         10. Footer
-        10. **Footer (Socials)**:
-        - **GLASS EFFECT**: Simulate a glass footer.
-          - Background: Semi-transparent dark (e.g., `rgba(255, 255, 255, 0.03)`).
-          - **STROKE/BORDER**: Add a subtle top border: `border-top: 1px solid rgba(255, 255, 255, 0.1);`.
-        - **MANDATORY**: Use the specific social icon images provided below.
-        - **Alignment**: Centered row.
-        - **Spacing**: 12px gap between icons.
+        - Founder sign-off
+        - Social icons row
+        - Support email link
+        - Terms & Privacy links
+        - Copyright text
 
-        ### REQUIRED ASSETS (Use these Image Tags):
-        - **Sparkle/Vector Icon**: `<img src="/pic/Vector.png" width="24" height="24" style="display:inline-block; border:0; vertical-align:middle;" alt="Sparkle" />`
-        - **Instagram**: `<img src="/pic/insta.png" width="32" height="32" style="display:inline-block; border:0;" alt="Instagram" />`
-        - **LinkedIn**: `<img src="/pic/linkedin.png" width="32" height="32" style="display:inline-block; border:0;" alt="LinkedIn" />`
-        - **Skool**: `<img src="/pic/skool.png" width="32" height="32" style="display:inline-block; border:0;" alt="Skool" />`
-        - **X (Twitter)**: `<img src="/pic/twitter.png" width="32" height="32" style="display:inline-block; border:0;" alt="X" />`
-        
-        - **Other Icons (Use SVGs)**:
-        - **Checkmark**: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`
-        - **Lock**: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`
-        - **Gift**: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>`
-        - **Calendar**: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`
-        - **ArrowRight**: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`
+        11. Code Quality
+        - Clean indentation
+        - No unused CSS
+        - No external CSS files
+        - SVGs inline
+        - Images referenced via relative/preview paths (e.g. /pic/logo.png). In real email sending, replace with absolute URLs.
 
-        ### COMPATIBILITY NOTE:
-        - For the purpose of this exact visual match, use these inline SVGs.
-        - Ensure they are vertically aligned middle (`vertical-align: middle`).
+        REQUIRED ASSETS (Use these Image Tags):
+        - Sparkle/Vector Icon: <img src="/pic/Vector.png" width="24" height="24" style="display:inline-block; border:0; vertical-align:middle;" alt="Sparkle" />
+        - Instagram: <img src="/pic/insta.png" width="32" height="32" style="display:inline-block; border:0;" alt="Instagram" />
+        - LinkedIn: <img src="/pic/linkedin.png" width="32" height="32" style="display:inline-block; border:0;" alt="LinkedIn" />
+        - Skool: <img src="/pic/skool.png" width="32" height="32" style="display:inline-block; border:0;" alt="Skool" />
+        - X (Twitter): <img src="/pic/twitter.png" width="32" height="32" style="display:inline-block; border:0;" alt="X" />
+
+        Output:
+        - Return only the final HTML email code, starting from <!DOCTYPE html> and ending with </html>.
         """
         
         response = model.generate_content([sample_file, prompt])
