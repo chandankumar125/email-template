@@ -92,7 +92,8 @@ def intelligent_image_to_html(image_path: Path, api_key: str) -> str:
           - Background: #0E0E11
           - Rounded corners: border-radius: 24px
           - Soft section separation using spacing (not shadows).
-        - ⚠️ Avoid box-shadows, gradients, filters, or blur effects.
+        - ✅ Gradients are allowed if they can be made Outlook-safe (use VML for Outlook where needed).
+        - ✅ Soft shadows/glows are allowed if subtle and degrade gracefully in Outlook/Gmail (prefer VML/solid fallbacks).
 
         4. Header Section
         - {logo_instruction}
@@ -127,7 +128,7 @@ def intelligent_image_to_html(image_path: Path, api_key: str) -> str:
         - Built using a nested table
         - <a> tag inside <td>
         - Pill-shaped (border-radius: 24px)
-        - Background color: purple (as per design)
+        - Background can be a purple gradient (as per design). Use VML gradient for Outlook.
         - Center aligned
         - Text must be vertically centered
         - Must work in Gmail, Outlook, Apple Mail
